@@ -23,6 +23,22 @@ class UnreadableResponse(TransportError):
         self.status = status
 
 
+class UnexpectedResponse(TBankError):
+    """The bank answered with success, but not in the shape this library expects.
+
+    Usually means the bank changed its protocol; `path` and `shape` belong in a bug report.
+
+    Attributes:
+        path: Endpoint path.
+        shape: Top-level keys of the payload, or its type; never values.
+    """
+
+    def __init__(self, path: str, shape: str) -> None:
+        super().__init__(f'{path}: unexpected response shape: {shape}')
+        self.path = path
+        self.shape = shape
+
+
 class ApiError(TBankError):
     """The bank rejected a request.
 
@@ -93,6 +109,10 @@ class ProviderFieldsInvalid(ValidationError):
         super().__init__(f'{provider_id}: ' + '; '.join(problems))
         self.provider_id = provider_id
         self.problems = tuple(problems)
+
+
+class NoSourceAccount(ValidationError):
+    """No account can be charged implicitly; set `source_account` on the order."""
 
 
 class ProviderNotFound(ValidationError):

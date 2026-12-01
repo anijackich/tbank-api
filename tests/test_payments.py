@@ -12,11 +12,13 @@ from tbank_api import (
     BillPayment,
     InvalidAmount,
     LegalTransfer,
+    NoSourceAccount,
     PaymentCompleted,
     PaymentOutcomeUnknown,
     ProviderFieldsInvalid,
     SbpTransfer,
     TBankClient,
+    UnexpectedResponse,
 )
 from tests.conftest import MOBILE, fixture, ok
 
@@ -240,3 +242,39 @@ def test_idempotency_keys_stay_distinct_within_one_millisecond(
     keys = [bank.payments.new_idempotency_key() for _ in range(1000)]
     assert len(set(keys)) == len(keys)
     assert keys[0] == '1700000000000'
+
+
+async def test_no_suitable_source_is_a_local_refusal(
+    bank: TBankClient, api: respx.MockRouter
+) -> None:
+    api.get(host=MOBILE, path='/v1/accounts_light').respond(
+        json=ok([{'id': 'credit', 'accountType': 'Credit', 'moneyAmount': {'value': 9000}}])
+    )
+    with pytest.raises(NoSourceAccount):
+        await bank.accounts.default_source()
+
+
+@pytest.mark.parametrize(
+    'payload',
+    [{'items': [{'id': '1', 'accountType': 'Current'}]}, None, ['1']],
+    ids=['wrapped', 'empty', 'not-objects'],
+)
+async def test_reshaped_accounts_are_reported_not_treated_as_none(
+    bank: TBankClient, api: respx.MockRouter, payload: Any
+) -> None:
+    api.get(host=MOBILE, path='/v1/accounts_light').respond(json=ok(payload))
+    with pytest.raises(UnexpectedResponse) as raised:
+        await bank.payments.prepare(SbpTransfer(phone='+79991234567', amount=Decimal(10)))
+    assert raised.value.path == '/v1/accounts_light'
+
+
+async def test_reshaped_recipient_lookup_is_not_reported_as_not_found(
+    bank: TBankClient, api: respx.MockRouter
+) -> None:
+    api.get(host=MOBILE, path='/v1/get_requisites').respond(
+        json=ok({'recipients': [{'pointerLinkId': 'secret-id'}]})
+    )
+    with pytest.raises(UnexpectedResponse) as raised:
+        await bank.payments.resolve_recipient('+79991234567')
+    assert raised.value.shape == 'recipients'
+    assert 'secret-id' not in str(raised.value)

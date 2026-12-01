@@ -113,7 +113,8 @@ class PaymentsApi:
             ProviderFieldsInvalid: Fields do not match the provider's schema.
             InvalidAmount: The amount is outside the payment's limits.
             ValidationError: The order is inconsistent.
-            ApiError: No source account is given and none can be chosen.
+            NoSourceAccount: No source account is given and none can be chosen.
+            UnexpectedResponse: An account or recipient lookup came back in an unknown shape.
         """
         source = order.source_account or await self._accounts.default_source()
         match order:

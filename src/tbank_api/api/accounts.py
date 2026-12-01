@@ -2,8 +2,8 @@ from decimal import Decimal
 from typing import Any
 
 from tbank_api.api.caller import ApiCaller
-from tbank_api.api.payload import as_list
-from tbank_api.errors import ApiError
+from tbank_api.api.payload import as_list, require_list
+from tbank_api.errors import NoSourceAccount
 from tbank_api.models.accounts import Account, AccountType
 from tbank_api.models.common import JsonObject, Period
 from tbank_api.models.payments import SourceAccount
@@ -19,7 +19,8 @@ class AccountsApi:
     async def all(self) -> list[Account]:
         """List all accounts of the user with balances and attached cards."""
         data = await self._caller.get_json(ep.ACCOUNTS)
-        return [Account.model_validate(item) for item in as_list(data, 'accounts')]
+        items = require_list(data, ep.ACCOUNTS, 'accounts')
+        return [Account.model_validate(item) for item in items]
 
     async def details(self, account_id: str) -> JsonObject:
         """Fetch the full account card as returned by the bank.
@@ -105,9 +106,9 @@ class AccountsApi:
             A credit account is never chosen implicitly.
 
         Raises:
-            ApiError: No such account exists (code `NO_SOURCE_ACCOUNT`).
+            NoSourceAccount: No such account exists.
         """
         sources = await self.payment_sources(include_credit=False)
         if not sources:
-            raise ApiError('NO_SOURCE_ACCOUNT', 'no RUB current account with a positive balance')
+            raise NoSourceAccount('no RUB current account with a positive balance')
         return sources[0].id

@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from typing import Final
 
 from tbank_api.api.caller import ApiCaller
-from tbank_api.api.payload import as_list
+from tbank_api.api.payload import require_list
 from tbank_api.errors import AmbiguousRecipient, RecipientNotFound
 from tbank_api.models.common import JsonObject
 from tbank_api.models.payments import Recipient
@@ -30,6 +30,7 @@ class RecipientsApi:
 
         Raises:
             InvalidPhone: `phone` is not a Russian mobile number.
+            UnexpectedResponse: The bank's answer is not a list of recipients.
         """
         pointer = normalize_phone(phone)
         internal = await self._lookup(pointer, 'internal')
@@ -43,7 +44,8 @@ class RecipientsApi:
             'pointerSource': source,
             **(_EXTERNAL_QUERY if source == 'external' else {}),
         }
-        items = as_list(await self._caller.get_json(ep.RECIPIENT_REQUISITES, query=query))
+        data = await self._caller.get_json(ep.RECIPIENT_REQUISITES, query=query)
+        items = require_list(data, ep.RECIPIENT_REQUISITES)
         return parse_recipients(items, pointer)
 
 
