@@ -17,6 +17,27 @@ from tbank_api.transport.http import HttpTransport
 
 
 class TBankClient:
+    """Entry point of the library: one device logged into one T-Bank account.
+
+    Use it as an async context manager, which loads the saved session on entry
+    and closes the HTTP connections on exit.
+
+    Args:
+        store: Where the session is kept between runs; in memory by default.
+        settings: Device profile, proxy and timeout; read from `TBANK_*` env by default.
+        transport: Custom HTTP transport, mainly for tests.
+
+    Attributes:
+        accounts: Accounts, balances and requisites.
+        operations: Operation history.
+        analytics: Spending and income analytics.
+        cards: Card limits and credentials.
+        invest: Brokerage, InvestBox and pension data.
+        products: Other bank products and profile data.
+        documents: Bank documents and payment receipts.
+        payments: Transfers and bill payments.
+    """
+
     def __init__(
         self,
         *,
@@ -42,15 +63,19 @@ class TBankClient:
 
     @property
     def authenticated(self) -> bool:
+        """Whether a logged-in session is loaded."""
         return self._sessions.authenticated
 
     def login(self) -> LoginFlow:
+        """Start an interactive login that replaces the current session."""
         return LoginFlow(self._sessions)
 
     async def open(self) -> None:
+        """Load the saved session. Called on entering `async with`."""
         await self._sessions.load()
 
     async def aclose(self) -> None:
+        """Close HTTP connections. Called on leaving `async with`."""
         await self._transport.aclose()
 
     async def __aenter__(self) -> Self:

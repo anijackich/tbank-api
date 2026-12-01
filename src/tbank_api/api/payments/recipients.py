@@ -14,10 +14,23 @@ _EXTERNAL_QUERY: Final = {'withTinkoff': 'true', 'gapBanks': 'true'}
 
 
 class RecipientsApi:
+    """Transfer recipients lookup. Available as `TBankClient.payments.recipients`."""
+
     def __init__(self, caller: ApiCaller) -> None:
         self._caller = caller
 
     async def resolve(self, phone: str) -> list[Recipient]:
+        """List accounts a phone number can receive transfers to.
+
+        Args:
+            phone: Recipient phone, any Russian mobile format.
+
+        Returns:
+            The T-Bank account first, if any, then banks connected to SBP.
+
+        Raises:
+            InvalidPhone: `phone` is not a Russian mobile number.
+        """
         pointer = normalize_phone(phone)
         internal = await self._lookup(pointer, 'internal')
         external = await self._lookup(pointer, 'external')
@@ -35,6 +48,12 @@ class RecipientsApi:
 
 
 def parse_recipients(items: Sequence[JsonObject], phone: str) -> list[Recipient]:
+    """Convert raw recipient lookup items into `Recipient` models.
+
+    Args:
+        items: Raw lookup items.
+        phone: Normalized phone the items were looked up for.
+    """
     recipients = []
     for item in items:
         display = {
@@ -62,6 +81,19 @@ def parse_recipients(items: Sequence[JsonObject], phone: str) -> list[Recipient]
 
 
 def pick_recipient(phone: str, candidates: Sequence[Recipient]) -> Recipient:
+    """Choose the recipient a transfer goes to when the caller did not pick one.
+
+    Args:
+        phone: Phone the candidates were resolved for, used in errors.
+        candidates: Result of `RecipientsApi.resolve`.
+
+    Returns:
+        The recipient's default SBP bank, or the only candidate.
+
+    Raises:
+        RecipientNotFound: There are no candidates.
+        AmbiguousRecipient: There are several candidates and none is the default.
+    """
     if not candidates:
         raise RecipientNotFound(f'{phone} is neither a T-Bank client nor registered in SBP')
     if default := next((c for c in candidates if c.is_default_bank), None):

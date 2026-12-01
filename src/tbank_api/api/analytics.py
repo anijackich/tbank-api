@@ -10,6 +10,8 @@ _CENT = Decimal('0.01')
 
 
 class AnalyticsApi:
+    """Spending and income analytics. Available as `TBankClient.analytics`."""
+
     def __init__(self, caller: ApiCaller) -> None:
         self._caller = caller
 
@@ -21,6 +23,14 @@ class AnalyticsApi:
         interval: str = 'day',
         group_by: str = 'category',
     ) -> JsonObject:
+        """Fetch the bank's raw spending and earning histogram.
+
+        Args:
+            period: Time range to aggregate.
+            account_id: Limit the histogram to one account.
+            interval: Bucket size, sent to the bank as `period`.
+            group_by: Aggregation key, sent to the bank as `groupBy`.
+        """
         query = {
             'start': str(period.start_ms),
             'end': str(period.end_ms),
@@ -33,10 +43,24 @@ class AnalyticsApi:
         return result
 
     async def spending(self, period: Period, *, account_id: str | None = None) -> SpendingReport:
+        """Summarize spending and income by category for a period.
+
+        Args:
+            period: Time range to summarize.
+            account_id: Limit the report to one account.
+        """
         return summarize_histogram(await self.histogram(period, account_id=account_id), period)
 
 
 def summarize_histogram(payload: JsonObject, period: Period) -> SpendingReport:
+    """Build a `SpendingReport` from a raw `AnalyticsApi.histogram` payload.
+
+    Amounts are rounded half-up to kopecks; categories are sorted by amount, largest first.
+
+    Args:
+        payload: Raw histogram.
+        period: Period the histogram covers, copied into the report.
+    """
     spent, by_category = _histogram_side(payload.get('spending'))
     earned, _ = _histogram_side(payload.get('earning'))
     currency = (((payload.get('spending') or {}).get('summary') or {}).get('currency') or {}).get(

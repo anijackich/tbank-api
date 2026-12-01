@@ -27,6 +27,8 @@ class ResultModel(BaseModel):
 
 
 class Currency(BankModel):
+    """Currency as the bank describes it; `name` is an ISO code such as `RUB`."""
+
     name: str = 'RUB'
     code: int | None = None
     str_code: str | None = None
@@ -38,6 +40,8 @@ class Currency(BankModel):
 
 
 class Money(BankModel):
+    """An amount with its currency."""
+
     value: Decimal
     currency: Currency = Currency()
 
@@ -60,6 +64,16 @@ type BankTime = Annotated[datetime, BeforeValidator(_from_bank_time)]
 
 @dataclass(frozen=True, slots=True)
 class Period:
+    """A time range with timezone-aware bounds.
+
+    Args:
+        start: Beginning of the range.
+        end: End of the range.
+
+    Raises:
+        ValueError: A bound is naive or `start` is after `end`.
+    """
+
     start: datetime
     end: datetime
 
@@ -71,13 +85,21 @@ class Period:
 
     @classmethod
     def last_days(cls, days: int, *, now: datetime | None = None) -> Period:
+        """Create the period of the last `days` days.
+
+        Args:
+            days: Length of the period.
+            now: End of the period; current UTC time by default.
+        """
         end = now or datetime.now(UTC)
         return cls(end - timedelta(days=days), end)
 
     @property
     def start_ms(self) -> int:
+        """Start as Unix time in milliseconds."""
         return int(self.start.timestamp() * 1000)
 
     @property
     def end_ms(self) -> int:
+        """End as Unix time in milliseconds."""
         return int(self.end.timestamp() * 1000)

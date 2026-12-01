@@ -11,6 +11,8 @@ from tbank_api.protocol.formats import normalize_phone
 
 
 class LoginStep(StrEnum):
+    """Known kinds of input the bank asks for during login."""
+
     OTP = 'otp'
     PASSWORD = 'password'
     PIN = 'pin'
@@ -18,10 +20,22 @@ class LoginStep(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class LoginChallenge:
+    """Input the bank asks for next.
+
+    Attributes:
+        step: What to pass to `LoginFlow.submit`, usually a `LoginStep` value.
+    """
+
     step: str
 
 
 class LoginFlow:
+    """Interactive login by phone. Created by `TBankClient.login`.
+
+    Call `start`, then `submit` the answer to each `LoginChallenge` until a
+    `SessionState` is returned. The new session is saved to the client's store.
+    """
+
     def __init__(self, sessions: SessionManager) -> None:
         self._sessions = sessions
         self._id = sessions.id_api
@@ -32,6 +46,15 @@ class LoginFlow:
         self._challenge: LoginChallenge | None = None
 
     async def start(self, phone: str) -> LoginChallenge | SessionState:
+        """Begin login with a phone number; the bank usually replies with an SMS code.
+
+        Args:
+            phone: Phone of the account, any Russian mobile format.
+
+        Raises:
+            InvalidPhone: `phone` is not a Russian mobile number.
+            LoginError: The bank rejected the login.
+        """
         self._cid, self._cookies = await self._id.authorize(self._device.device_id, {})
         return await self._step(
             {
@@ -42,6 +65,17 @@ class LoginFlow:
         )
 
     async def submit(self, value: str) -> LoginChallenge | SessionState:
+        """Answer the current challenge: SMS code, password or PIN.
+
+        Args:
+            value: Answer to `LoginChallenge.step`.
+
+        Returns:
+            The next challenge, or the session once login is complete.
+
+        Raises:
+            LoginError: The value was rejected, or `start` was not called.
+        """
         if self._challenge is None:
             raise LoginError('NO_CHALLENGE', 'call start() first')
         kind = self._challenge.step

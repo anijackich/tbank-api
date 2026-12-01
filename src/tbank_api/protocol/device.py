@@ -18,6 +18,15 @@ _PAY_CONSTANTS: Final = {
 
 
 class DeviceProfile(BaseModel):
+    """The phone the client presents itself as to the bank's anti-fraud checks.
+
+    Attributes:
+        timezone_offset_minutes: UTC offset, e.g. 180 for Moscow.
+        model: Apple model identifier, e.g. `iPhone18,4`.
+        latitude: Reported with payment confirmations.
+        longitude: Reported with payment confirmations.
+    """
+
     model_config = ConfigDict(frozen=True)
 
     screen_width: int = 1260
@@ -29,6 +38,7 @@ class DeviceProfile(BaseModel):
     longitude: str = '37.618423'
 
     def pay_block(self) -> dict[str, str]:
+        """Return the device fields sent with every payment."""
         return {
             **_PAY_CONSTANTS,
             'device_screen_height': str(self.screen_height),
@@ -38,6 +48,7 @@ class DeviceProfile(BaseModel):
         }
 
     def credentials_fingerprint(self) -> str:
+        """Return the fingerprint sent when revealing card credentials."""
         tz = str(self.timezone_offset_minutes).lstrip('+-')
         return (
             f'{mobile_user_agent()}###{self.screen_width}x{self.screen_height}x32'

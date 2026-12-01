@@ -49,10 +49,26 @@ _DEVICE_FLAGS: Final = {'cellularService': 'WiFi', 'frontCamera': 'true'}
 
 
 def new_idempotency_key() -> str:
+    """Generate a key for `PaymentsApi.execute`.
+
+    Create one key per intended payment and keep it until the outcome is known:
+    the bank treats requests with the same key as the same payment.
+    """
     return str(time.time_ns() // 1_000_000)
 
 
 class PaymentsApi:
+    """Transfers and bill payments. Available as `TBankClient.payments`.
+
+    A payment takes three steps: `prepare` validates the order and quotes the commission
+    without moving money, `execute` sends it, and `confirm` completes it when the bank
+    asks for a one-time code.
+
+    Attributes:
+        recipients: Lookup of transfer recipients by phone.
+        providers: Catalogue of payment providers.
+    """
+
     def __init__(self, caller: ApiCaller, accounts: AccountsApi, device: DeviceProfile) -> None:
         self._caller = caller
         self._accounts = accounts
@@ -61,13 +77,43 @@ class PaymentsApi:
         self.providers = ProvidersApi(caller)
 
     async def resolve_recipient(self, phone: str) -> list[Recipient]:
+        """List where money can be sent by phone. Shortcut for `recipients.resolve`.
+
+        Args:
+            phone: Recipient phone, any Russian mobile format.
+        """
         return await self.recipients.resolve(phone)
 
     @staticmethod
     def parse_qr(qr: str) -> PaymentQr:
+        """Parse a GOST R 56042-2014 payment QR offline.
+
+        Args:
+            qr: Text decoded from the QR image.
+
+        Raises:
+            InvalidPaymentQr: The text is not a payment QR.
+        """
         return parse_payment_qr(qr)
 
     async def prepare(self, order: PaymentOrder) -> PreparedPayment:
+        """Validate an order and quote its commission. Moves no money.
+
+        Charges `order.source_account`, or `AccountsApi.default_source` when it is unset.
+
+        Args:
+            order: `SbpTransfer`, `LegalTransfer` or `BillPayment`.
+
+        Raises:
+            RecipientNotFound: The phone is neither a T-Bank client nor registered in SBP.
+            AmbiguousRecipient: The phone maps to several banks and none is the default;
+                pick one from `candidates` and set it as `SbpTransfer.recipient`.
+            ProviderNotFound: The provider is not in the catalogue.
+            ProviderFieldsInvalid: Fields do not match the provider's schema.
+            InvalidAmount: The amount is outside the payment's limits.
+            ValidationError: The order is inconsistent.
+            ApiError: No source account is given and none can be chosen.
+        """
         source = order.source_account or await self._accounts.default_source()
         match order:
             case SbpTransfer():
@@ -78,12 +124,41 @@ class PaymentsApi:
                 return await self._prepare_bill(order, source)
 
     async def execute(self, prepared: PreparedPayment, idempotency_key: str) -> PaymentResult:
+        """Send a prepared payment. Moves money.
+
+        The request is never retried automatically. To retry, call again with the same
+        `idempotency_key`, so the bank does not pay twice.
+
+        Args:
+            prepared: Result of `prepare`.
+            idempotency_key: Key from `new_idempotency_key`, unique per intended payment.
+
+        Returns:
+            `PaymentCompleted`, or `AwaitingConfirmation` to pass to `confirm`.
+
+        Raises:
+            PaymentOutcomeUnknown: The request may or may not have been executed.
+            ApiError: The bank rejected the payment.
+        """
         parameters = {**prepared.pay_parameters, 'userPaymentId': idempotency_key}
         return await self._send(
             idempotency_key, lambda creds: build_pay_request(creds, self._device, parameters)
         )
 
     async def confirm(self, pending: AwaitingConfirmation, code: str) -> PaymentResult:
+        """Complete a payment with the one-time code the bank sent.
+
+        Args:
+            pending: Result of `execute` that asked for confirmation.
+            code: Code the bank sent, `pending.code_length` digits long.
+
+        Returns:
+            `PaymentCompleted`, or another `AwaitingConfirmation` for a further step.
+
+        Raises:
+            PaymentOutcomeUnknown: The request may or may not have been executed.
+            ApiError: The bank rejected the code or the payment.
+        """
         return await self._send(
             pending.idempotency_key,
             lambda creds: build_confirm_request(
@@ -105,6 +180,18 @@ class PaymentsApi:
         amount: Decimal,
         provider_fields: dict[str, str],
     ) -> Commission:
+        """Quote the commission and limits of a payment without `prepare`.
+
+        Args:
+            provider: Provider id, e.g. `'p2p-anybank'` for SBP transfers.
+            payment_type: `'Transfer'` for transfers, `'Payment'` for bill payments.
+            source_account: Account to charge.
+            amount: Amount in rubles.
+            provider_fields: Provider-specific fields of the payment.
+
+        Raises:
+            InvalidAmount: The amount is outside the payment's limits.
+        """
         parameters = {
             'account': source_account,
             'moneyAmount': wire_amount(amount),
