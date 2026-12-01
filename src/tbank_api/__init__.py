@@ -1,4 +1,3 @@
-from tbank_api.api.payments.service import new_idempotency_key
 from tbank_api.auth.login import LoginChallenge, LoginFlow, LoginStep
 from tbank_api.auth.state import SessionState
 from tbank_api.auth.store import FileSessionStore, MemorySessionStore, SessionStore
@@ -103,5 +102,4 @@ __all__ = [
     'TransportError',
     'UnreadableResponse',
     'ValidationError',
-    'new_idempotency_key',
 ]

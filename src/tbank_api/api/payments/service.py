@@ -48,15 +48,6 @@ _TRANSFER_FLAGS: Final = {'isTransferStatus': 'false', 'isUrgentTransfer': 'fals
 _DEVICE_FLAGS: Final = {'cellularService': 'WiFi', 'frontCamera': 'true'}
 
 
-def new_idempotency_key() -> str:
-    """Generate a key for `PaymentsApi.execute`.
-
-    Create one key per intended payment and keep it until the outcome is known:
-    the bank treats requests with the same key as the same payment.
-    """
-    return str(time.time_ns() // 1_000_000)
-
-
 class PaymentsApi:
     """Transfers and bill payments. Available as `TBankClient.payments`.
 
@@ -75,6 +66,16 @@ class PaymentsApi:
         self._device = device
         self.recipients = RecipientsApi(caller)
         self.providers = ProvidersApi(caller)
+        self._last_key = 0
+
+    def new_idempotency_key(self) -> str:
+        """Generate a key for `execute`, distinct from every key this client issued before.
+
+        Create one key per intended payment and keep it until the outcome is known:
+        the bank treats requests with the same key as the same payment.
+        """
+        self._last_key = max(self._last_key + 1, time.time_ns() // 1_000_000)
+        return str(self._last_key)
 
     async def resolve_recipient(self, phone: str) -> list[Recipient]:
         """List where money can be sent by phone. Shortcut for `recipients.resolve`.

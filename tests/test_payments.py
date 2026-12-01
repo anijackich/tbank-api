@@ -231,3 +231,12 @@ async def test_default_source_is_never_a_credit_line(
     assert await bank.accounts.default_source() == 'debit'
     sources = await bank.accounts.payment_sources()
     assert [(s.id, s.is_credit) for s in sources] == [('debit', False), ('credit', True)]
+
+
+def test_idempotency_keys_stay_distinct_within_one_millisecond(
+    bank: TBankClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr('time.time_ns', lambda: 1_700_000_000_000_000_000)
+    keys = [bank.payments.new_idempotency_key() for _ in range(1000)]
+    assert len(set(keys)) == len(keys)
+    assert keys[0] == '1700000000000'
