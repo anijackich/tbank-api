@@ -20,7 +20,7 @@ from tbank_api.protocol.constants import (
     PLATFORM,
     VENDOR,
 )
-from tbank_api.protocol.envelope import excerpt, unwrap
+from tbank_api.protocol.envelope import excerpt, payload_shape, unwrap
 from tbank_api.protocol.request import HttpRequest, wide_cookie
 from tbank_api.transport.http import HttpTransport
 
@@ -80,7 +80,7 @@ class IdApi:
         response = await self._send('GET', '/auth/authorize', params, cookies)
         data = self._json(response)
         if not (cid := data.get('cid')):
-            raise LoginError('NO_CID', excerpt(json.dumps(data, ensure_ascii=False)))
+            raise LoginError('NO_CID', payload_shape(data))
         return str(cid), merge_set_cookies(cookies, response)
 
     async def step(
@@ -185,7 +185,7 @@ class IdApi:
     def _grant(response: httpx.Response) -> TokenGrant:
         data = unwrap(response.status_code, response.content)
         if not isinstance(data, dict) or 'access_token' not in data:
-            raise ApiError('NOT_A_TOKEN_RESPONSE', excerpt(str(data)))
+            raise ApiError('NOT_A_TOKEN_RESPONSE', payload_shape(data))
         return TokenGrant.model_validate(data)
 
 

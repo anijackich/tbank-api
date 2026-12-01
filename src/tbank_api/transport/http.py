@@ -19,6 +19,16 @@ def redact(text: str) -> str:
     return _SECRET_QUERY.sub(r'\1=***', text)
 
 
+class _RedactingFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = redact(record.getMessage())
+        record.args = ()
+        return True
+
+
+_HTTPX_REDACTION = _RedactingFilter()
+
+
 class _NoCookies(CookieJar):
     def set_cookie(self, cookie: Cookie) -> None:
         return None
@@ -35,6 +45,7 @@ class HttpTransport:
         timeout: float = 30.0,
         client: httpx.AsyncClient | None = None,
     ) -> None:
+        logging.getLogger('httpx').addFilter(_HTTPX_REDACTION)
         self._client = client or httpx.AsyncClient(
             verify=ssl_context(),
             proxy=proxy,

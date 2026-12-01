@@ -51,6 +51,12 @@ def excerpt(text: str, limit: int = 200) -> str:
     return text if len(text) <= limit else f'{text[:limit]}… (+{len(text) - limit} chars)'
 
 
+def payload_shape(data: Any) -> str:
+    if isinstance(data, dict):
+        return excerpt(', '.join(sorted(map(str, data))))
+    return type(data).__name__
+
+
 def unwrap(status: int, body: bytes) -> Any:
     ok = 200 <= status < 300
     try:

@@ -1,12 +1,11 @@
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
 
 from tbank_api.auth.manager import SessionManager
 from tbank_api.auth.oidc import Cookies
 from tbank_api.auth.state import SessionState
 from tbank_api.errors import LoginError
-from tbank_api.protocol.envelope import excerpt
+from tbank_api.protocol.envelope import payload_shape
 from tbank_api.protocol.formats import normalize_phone
 
 
@@ -96,7 +95,7 @@ class LoginFlow:
         if step == 'complete' and not completing:
             return await self._step({'step': 'complete'}, completing=True)
         if not step or step == 'complete':
-            raise LoginError('UNEXPECTED_STEP', _describe(data))
+            raise LoginError('UNEXPECTED_STEP', payload_shape(data))
         self._challenge = LoginChallenge(step)
         return self._challenge
 
@@ -106,7 +105,3 @@ class LoginFlow:
         )
         self._challenge = None
         return await self._sessions.adopt(grant, self._cookies, self._device)
-
-
-def _describe(data: dict[str, Any]) -> str:
-    return excerpt(', '.join(sorted(data)))
