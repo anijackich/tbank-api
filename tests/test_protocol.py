@@ -13,6 +13,7 @@ from tbank_api.protocol import endpoints as ep
 from tbank_api.protocol.constants import APP_VERSION
 from tbank_api.protocol.envelope import ConfirmationPending, unwrap
 from tbank_api.protocol.formats import normalize_amount, normalize_phone, wire_amount
+from tbank_api.protocol.oidc import code_grant_request, refresh_grant_request
 from tbank_api.protocol.pay import build_confirm_request, build_pay_request, sign
 from tbank_api.protocol.request import Credentials, build_request
 from tests.conftest import fixture
@@ -84,6 +85,52 @@ def test_confirm_is_neither_signed_nor_bearer_authorised() -> None:
     assert form['secretValue'] == '1234'
     assert form['initialOperationTicket'] == 'ticket-1'
     assert _query(request.url) == {'sessionid': 'session-1', 'ccc': 'true', 'cpswc': 'true'}
+
+
+class TestTokenRequests:
+    COOKIES = {'SSO_CONVERSATION_CSRF': 'csrf', 'SSO_SESSION': 'sso', 'api_sso_id': 'sso-id'}
+
+    @staticmethod
+    def _form(content: bytes) -> dict[str, str]:
+        return dict(parse_qsl(content.decode()))
+
+    def test_code_grant_continues_the_login_conversation(self) -> None:
+        request = code_grant_request('code-1', 'DEVICE-ID', self.COOKIES)
+        assert request.url == 'https://id.t-bank-app.ru/auth/token/mobile?ccc=true&cpswc=true'
+        assert request.headers['Authorization'].startswith('Basic ')
+        assert (
+            request.headers['Cookie']
+            == 'SSO_CONVERSATION_CSRF=csrf; SSO_SESSION=sso; api_sso_id=sso-id'
+        )
+        assert 'x-lang' not in request.headers
+        form = self._form(request.content)
+        assert form['grant_type'] == 'authorization_code'
+        assert form['code'] == 'code-1'
+        assert form['redirect_uri'] == 'mobile://'
+
+    def test_refresh_grant_sends_only_wide_cookies_and_the_fingerprint(self) -> None:
+        request = refresh_grant_request('refresh-1', 'DEVICE-ID', '{"f":1}', self.COOKIES)
+        assert request.url == 'https://id.t-bank-app.ru/auth/token/mobile'
+        assert request.headers['Authorization'].startswith('Basic ')
+        assert request.headers['Cookie'] == 'api_sso_id=sso-id'
+        assert request.headers['x-lang'] == 'ru'
+        form = self._form(request.content)
+        assert form['grant_type'] == 'refresh_token'
+        assert form['refresh_token'] == 'refresh-1'
+        assert form['fingerprint'] == '{"f":1}'
+
+    def test_both_grants_identify_the_app_alike(self) -> None:
+        code = self._form(code_grant_request('c', 'DEVICE-ID', {}).content)
+        refresh = self._form(refresh_grant_request('r', 'DEVICE-ID', 'f', {}).content)
+        common_code = {
+            k: v for k, v in code.items() if k not in {'grant_type', 'code', 'redirect_uri'}
+        }
+        common_refresh = {
+            k: v
+            for k, v in refresh.items()
+            if k not in {'grant_type', 'refresh_token', 'fingerprint'}
+        }
+        assert common_code == common_refresh
 
 
 class TestBuildRequest:

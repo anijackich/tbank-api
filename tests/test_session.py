@@ -97,6 +97,22 @@ async def test_dead_refresh_without_sso_cookie_requires_login(
             await bank.accounts.all()
 
 
+async def test_rejected_code_exchange_during_silent_relogin_expires_the_session(
+    state: SessionState, api: respx.MockRouter
+) -> None:
+    store = MemorySessionStore(_stale(state))
+    api.post(host=ID_HOST, path='/auth/token/mobile').side_effect = [
+        httpx.Response(400, json={'error': 'invalid_grant'}),
+        httpx.Response(400, json={'error': 'invalid_request'}),
+    ]
+    api.get(host=ID_HOST, path='/auth/authorize').respond(json={'cid': 'cid-1'})
+    api.post(host=ID_HOST, path='/auth/step').respond(json={'code': 'code-1'})
+    async with TBankClient(store=store) as bank:
+        with pytest.raises(SessionExpired) as raised:
+            await bank.accounts.all()
+    assert raised.value.code == 'invalid_request'
+
+
 async def test_403_raises_the_session_level_and_retries(
     bank: TBankClient, api: respx.MockRouter
 ) -> None:
