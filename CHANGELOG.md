@@ -8,6 +8,8 @@ Version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ## [Unreleased]
 
+## [0.1.0a1] - 2026-12-02
+
 ### Added
 
 - Login by phone with SMS code, password and PIN; automatic token renewal and file session store.
@@ -16,4 +18,5 @@ Version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 - Payments: transfers by phone, inside T-Bank, via SBP, by requisites and invoice QR,
   and bill payments, each validated and quoted before execution, with SMS confirmation.
 
-[Unreleased]: https://github.com/anijackich/tbank-api/commits/main
+[Unreleased]: https://github.com/anijackich/tbank-api/compare/v0.1.0a1...HEAD
+[0.1.0a1]: https://github.com/anijackich/tbank-api/releases/tag/v0.1.0a1
