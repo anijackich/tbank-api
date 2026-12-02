@@ -18,8 +18,7 @@ uv run pre-commit install
 Every change must pass the same checks as CI:
 
 ```sh
-uv run ruff check .
-uv run ruff format --check .
+uv run pre-commit run --all-files
 uv run mypy src tests
 uv run pytest
 ```
