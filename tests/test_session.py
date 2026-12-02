@@ -1,4 +1,6 @@
 import asyncio
+import sys
+from pathlib import Path
 from urllib.parse import parse_qsl
 
 import httpx
@@ -171,14 +173,18 @@ async def test_login_walks_phone_otp_password_complete(api: respx.MockRouter) ->
     assert set(store.state.sso_cookies) == {'SSO_CONVERSATION_CSRF', 'SSO_SESSION'}
 
 
-async def test_file_store_round_trip_is_owner_only(tmp_path: object, state: SessionState) -> None:
-    from pathlib import Path
+@pytest.mark.skipif(sys.platform == 'win32', reason='POSIX file modes')
+async def test_file_store_is_owner_only(tmp_path: Path, state: SessionState) -> None:
+    path = tmp_path / 'nested' / 'session.json'
+    await FileSessionStore(path).save(state)
+    assert path.stat().st_mode & 0o777 == 0o600
 
-    path = Path(str(tmp_path)) / 'nested' / 'session.json'
+
+async def test_file_store_round_trip(tmp_path: Path, state: SessionState) -> None:
+    path = tmp_path / 'nested' / 'session.json'
     store = FileSessionStore(path)
     assert await store.load() is None
     await store.save(state)
-    assert path.stat().st_mode & 0o777 == 0o600
     loaded = await store.load()
     assert loaded is not None
     assert loaded.access_token == SecretStr('access-1')
