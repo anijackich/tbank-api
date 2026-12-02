@@ -90,9 +90,25 @@ jobs:
     if: always()
     needs: [lint, test, test-lowest, build]
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      actions: read
     steps:
       - name: Require all jobs to succeed
         env:
-          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-        run: test "$FAILED" = false
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            [ "$result" = success ] || { echo "::error::A required job ended with: $result"; exit 1; }
+          done
+          unsuccessful="$(gh api --paginate \
+            "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.status == "completed" and .conclusion != "success") | "\(.name): \(.conclusion)"')"
+          if [ -n "$unsuccessful" ]; then
+            echo "::error::Unsuccessful jobs:"
+            echo "$unsuccessful"
+            exit 1
+          fi
