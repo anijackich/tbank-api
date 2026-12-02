@@ -1,0 +1,49 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not post real secrets or personal data.** Replace session files, tokens,
+        `sessionid`, SMS codes, passwords, PINs, phone, card and account numbers with made-up values.
+        Security issues go to a [private advisory](https://github.com/anijackich/tbank-api/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: tbank-api version
+      placeholder: 0.1.0a1
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version and OS
+      placeholder: 3.13.1, macOS 15
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      render: python
+  - type: textarea
+    id: logs
+    attributes:
+      label: Traceback or logs
+      description: Redact them before posting.
+      render: shell
+  - type: checkboxes
+    id: redacted
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed all tokens, codes, session data and personal or account details.
+          required: true

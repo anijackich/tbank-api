@@ -1,17 +1,41 @@
 [project]
 name = "tbank-api"
-version = "0.1.0"
-description = "Async client for the T-Bank mobile banking API"
+version = "0.1.0a1"
+description = "Unofficial async client for the T-Bank mobile banking API"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
+authors = [{ name = "anijackich" }]
+keywords = ["tbank", "tinkoff", "bank", "banking", "api", "client", "async", "sbp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: AsyncIO",
+    "Framework :: Pydantic :: 2",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
 dependencies = [
     "certifi>=2025.8.3",
     "httpx>=0.28.1",
     "pydantic>=2.12",
     "pydantic-settings>=2.11",
 ]
+
+[project.urls]
+Homepage = "https://github.com/anijackich/tbank-api"
+Source = "https://github.com/anijackich/tbank-api"
+Issues = "https://github.com/anijackich/tbank-api/issues"
+Changelog = "https://github.com/anijackich/tbank-api/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
@@ -30,9 +54,12 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/tbank_api"]
 
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/README.md", "/CHANGELOG.md"]
+
 [tool.ruff]
 line-length = 99
-target-version = "py314"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "TID", "D417"]
@@ -48,6 +75,7 @@ quote-style = "single"
 
 [tool.mypy]
 strict = true
+python_version = "3.12"
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]

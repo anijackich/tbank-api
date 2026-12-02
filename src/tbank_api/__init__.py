@@ -1,3 +1,5 @@
+from importlib.metadata import version
+
 from tbank_api.auth.login import LoginChallenge, LoginFlow, LoginStep
 from tbank_api.auth.state import SessionState
 from tbank_api.auth.store import FileSessionStore, MemorySessionStore, SessionStore
@@ -107,3 +109,5 @@ __all__ = [
     'UnreadableResponse',
     'ValidationError',
 ]
+
+__version__ = version('tbank-api')

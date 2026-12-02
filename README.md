@@ -4,13 +4,15 @@
 
 <em>Unofficial async Python client for the T-Bank (Т-Банк) personal mobile banking API.</em>
 
-<a href="https://www.python.org"><img src="https://img.shields.io/badge/python-3.14%2B-3776AB?logo=python&logoColor=white" alt="Python 3.14+"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="License: MIT"></a>
+<a href="https://pypi.org/project/tbank-api/"><img src="https://img.shields.io/pypi/v/tbank-api?logo=pypi&logoColor=white" alt="PyPI"></a>
+<a href="https://pypi.org/project/tbank-api/"><img src="https://img.shields.io/pypi/pyversions/tbank-api?logo=python&logoColor=white" alt="Python versions"></a>
+<a href="https://github.com/anijackich/tbank-api/actions/workflows/ci.yml"><img src="https://github.com/anijackich/tbank-api/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+<a href="https://github.com/anijackich/tbank-api/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="License: MIT"></a>
 
-<a href="#features"><strong>Features</strong></a> ·
-<a href="#installation"><strong>Installation</strong></a> ·
-<a href="#quickstart"><strong>Quickstart</strong></a> ·
-<a href="#configuration"><strong>Configuration</strong></a>
+<a href="https://github.com/anijackich/tbank-api#features"><strong>Features</strong></a> ·
+<a href="https://github.com/anijackich/tbank-api#installation"><strong>Installation</strong></a> ·
+<a href="https://github.com/anijackich/tbank-api#quickstart"><strong>Quickstart</strong></a> ·
+<a href="https://github.com/anijackich/tbank-api#configuration"><strong>Configuration</strong></a>
 
 </div>
 
@@ -39,7 +41,7 @@
 ## Installation
 
 ```sh
-uv add git+https://github.com/anijackich/tbank-api
+uv add tbank-api
 ```
 
 ## Quickstart
@@ -143,6 +145,8 @@ uv run mypy src tests
 uv run pytest
 uv run pre-commit install
 ```
+
+See [CONTRIBUTING.md](https://github.com/anijackich/tbank-api/blob/main/CONTRIBUTING.md) for the workflow and [SECURITY.md](https://github.com/anijackich/tbank-api/blob/main/SECURITY.md) for reporting vulnerabilities.
 
 ## Credits
 
