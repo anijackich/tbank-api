@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest a new endpoint, capability or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you want to do and why the library does not cover it today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The API you would like to have, if you have one in mind.
+      render: python
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: >-
+        For a new endpoint, the app screen it backs. Do not attach raw traffic captures:
+        they contain tokens and personal data.
